@@ -99,7 +99,7 @@ agent-tmux.sh kill mytask
 
 Approval modes at launch:
 
-- **Claude**: `--permission-mode acceptEdits`（ファイル編集は自動承認、Bash は hook＋プロンプトで制御） / File edits are auto-approved; Bash is controlled by the hooks plus prompts
+- **Claude**: `--permission-mode auto`（承認プロンプトは auto mode が処理し、危険なコマンドは hook が拒否） / Approval prompts are handled by auto mode; dangerous commands are still denied by the hooks
 - **Codex**: `--ask-for-approval on-request --sandbox workspace-write`（ワークスペース内はサンドボックスで自動、.git 書き込み等の昇格はプロンプト） / Inside the workspace the sandbox applies automatically; escalation, such as writing to `.git`, prompts for approval
 
 ## 初回ダイアログについて / About the first-run dialogs

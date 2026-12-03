@@ -10,7 +10,7 @@
 #   agent-tmux.sh start <claude|codex> <session> <workdir> [extra agent args...]
 #       Start the agent in a detached tmux session rooted at <workdir>.
 #       Pane output is logged to $AGENT_RUNS_DIR/<session>.pane.log
-#       - claude: --permission-mode acceptEdits (plus user-level hooks, see claude/)
+#       - claude: --permission-mode auto (plus user-level hooks, see claude/)
 #       - codex:  --ask-for-approval on-request --sandbox workspace-write
 #                 (turn completion is recorded via the `notify` config, see codex/)
 #   agent-tmux.sh send <session> <brief-file>
@@ -45,7 +45,7 @@ case "$cmd" in
       echo "session '$session' already exists" >&2; exit 1
     fi
     case "$agent" in
-      claude) launch="$CLAUDE_BIN --permission-mode acceptEdits $*" ;;
+      claude) launch="$CLAUDE_BIN --permission-mode auto $*" ;;
       codex)  launch="$CODEX_BIN --ask-for-approval on-request --sandbox workspace-write $*" ;;
       *) echo "unknown agent: $agent" >&2; exit 2 ;;
     esac
