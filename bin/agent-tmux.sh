@@ -52,6 +52,10 @@ case "$cmd" in
     tmux new-session -d -s "$session" -c "$workdir" -x 220 -y 60
     tmux pipe-pane -t "$session" -o "cat >> $RUNS_DIR/$session.pane.log"
     tmux send-keys -t "$session" "$launch" Enter
+    # Record the session in the manifest so vm-recover.sh can relaunch it
+    # after a VM replacement. Best-effort: never fails the start.
+    boot_id="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)"
+    python3 "$(dirname "$0")/agent-manifest.py" record "$session" "$agent" "$workdir" "$*" "$boot_id" >/dev/null 2>&1 || true
     echo "started: $agent/$session (log: $RUNS_DIR/$session.pane.log)"
     ;;
   send)
@@ -79,6 +83,7 @@ case "$cmd" in
   kill)
     session="${1:?session required}"
     tmux kill-session -t "$session"
+    python3 "$(dirname "$0")/agent-manifest.py" remove "$session" >/dev/null 2>&1 || true
     echo "killed: $session"
     ;;
   *)
