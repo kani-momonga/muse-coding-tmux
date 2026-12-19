@@ -12,9 +12,14 @@ Subcommands:
   record <session> <agent> <workdir> <extra_args> <boot_id> [chat_id]
   remove <session>
   set-chat <session> <chat_id>
-  entries-for-boot <boot_id>   -> prints one line per session, fields joined
-                                   by \x1f: name, agent, workdir, extra_args,
-                                   started_at, chat_id
+  done <session>               -> mark the session's work as completed:
+                                   entries-for-boot skips it, so vm-recover.sh
+                                   neither revives nor reports it. The entry
+                                   itself (and the tmux session) is kept.
+  undone <session>             -> clear the done mark (work resumed).
+  entries-for-boot <boot_id>   -> prints one line per non-done session,
+                                   fields joined by \x1f: name, agent,
+                                   workdir, extra_args, started_at, chat_id
   touch-boot <session> <boot_id>
 All operations are best-effort: a broken manifest never breaks the driver.
 """
@@ -75,11 +80,21 @@ def main(argv):
         if argv[2] in sessions:
             sessions[argv[2]]["chat_id"] = argv[3]
             save(data)
+    elif cmd == "done" and len(argv) == 3:
+        if argv[2] in sessions:
+            sessions[argv[2]]["done"] = True
+            sessions[argv[2]]["done_at"] = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+            save(data)
+    elif cmd == "undone" and len(argv) == 3:
+        if argv[2] in sessions:
+            sessions[argv[2]].pop("done", None)
+            sessions[argv[2]].pop("done_at", None)
+            save(data)
     elif cmd == "entries-for-boot" and len(argv) == 3:
         # Unit separator (\x1f): a non-whitespace delimiter, so empty
         # fields survive bash `read` with IFS set to it.
         for name, e in sessions.items():
-            if e.get("boot_id") == argv[2]:
+            if e.get("boot_id") == argv[2] and not e.get("done"):
                 print("\x1f".join([
                     name,
                     e.get("agent", ""),

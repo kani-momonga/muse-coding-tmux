@@ -21,6 +21,10 @@
 #       Send raw keys (e.g. Enter, Down, Escape, C-c) to answer prompts.
 #   agent-tmux.sh list
 #   agent-tmux.sh kill <session>
+#   agent-tmux.sh done <session>
+#       Mark the session's work as completed: the session keeps running,
+#       but vm-recover.sh will neither revive nor report it after a VM
+#       replacement. `undone` clears the mark.
 #
 # Environment:
 #   AGENT_RUNS_DIR  log directory (default: ~/agent-runs)
@@ -86,8 +90,18 @@ case "$cmd" in
     python3 "$(dirname "$0")/agent-manifest.py" remove "$session" >/dev/null 2>&1 || true
     echo "killed: $session"
     ;;
+  done)
+    session="${1:?session required}"
+    python3 "$(dirname "$0")/agent-manifest.py" done "$session" >/dev/null 2>&1 || true
+    echo "marked done: $session (left running; will not be revived or reported after a VM replacement)"
+    ;;
+  undone)
+    session="${1:?session required}"
+    python3 "$(dirname "$0")/agent-manifest.py" undone "$session" >/dev/null 2>&1 || true
+    echo "marked not-done: $session"
+    ;;
   *)
-    echo "usage: $0 {start|send|peek|keys|list|kill} ..." >&2
+    echo "usage: $0 {start|send|peek|keys|list|kill|done|undone} ..." >&2
     exit 2
     ;;
 esac

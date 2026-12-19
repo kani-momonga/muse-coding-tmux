@@ -93,6 +93,10 @@ tail -f ~/agent-runs/tool-calls.log ~/agent-runs/stop-events.log
 # 5. 終了
 # 5. Stop
 agent-tmux.sh kill mytask
+
+# 作業だけ完了した場合（セッションは残す。VM 入れ替え時の復旧・報告の対象から外れる）
+# When only the work is done (session stays up; excluded from VM-replacement recovery/reports)
+agent-tmux.sh done mytask        # 解除は undone / Undo with: agent-tmux.sh undone mytask
 ```
 
 起動時の承認モード:
