@@ -74,7 +74,7 @@ RECOVERED=""
   echo
 } > "$REPORT"
 
-while IFS=$'\037' read -r name agent workdir extra started_at; do
+while IFS=$'\037' read -r name agent workdir extra started_at chat_id; do
   [ -n "$name" ] || continue
   # Drop stale entries (older than 7 days): do not resurrect old work.
   start_epoch="$(date -d "$started_at" +%s 2>/dev/null || echo 0)"
@@ -100,12 +100,12 @@ while IFS=$'\037' read -r name agent workdir extra started_at; do
         *) extra="$extra --continue" ;;
       esac
       # shellcheck disable=SC2086
-      "$DRIVER" start claude "$name" "$workdir" $extra >> "$REPORT" 2>&1
+      AGENT_CHAT_ID="$chat_id" "$DRIVER" start claude "$name" "$workdir" $extra >> "$REPORT" 2>&1
       ;;
     codex)
       # Interactive Codex has no reliable per-workdir resume; start fresh.
       # shellcheck disable=SC2086
-      "$DRIVER" start codex "$name" "$workdir" $extra >> "$REPORT" 2>&1
+      AGENT_CHAT_ID="$chat_id" "$DRIVER" start codex "$name" "$workdir" $extra >> "$REPORT" 2>&1
       ;;
     *)
       echo "- $name: unknown agent '$agent', skipped" >> "$REPORT"
@@ -114,7 +114,7 @@ while IFS=$'\037' read -r name agent workdir extra started_at; do
   esac
   python3 "$MANIFEST_PY" touch-boot "$name" "$CUR_BOOT"
   RECOVERED="$RECOVERED $name"
-  echo "- $name ($agent, $workdir): relaunched" >> "$REPORT"
+  echo "- $name ($agent, $workdir, chat: ${chat_id:-none}): relaunched" >> "$REPORT"
 done <<EOF
 $ENTRIES
 EOF

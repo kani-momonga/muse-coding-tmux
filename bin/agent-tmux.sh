@@ -55,7 +55,7 @@ case "$cmd" in
     # Record the session in the manifest so vm-recover.sh can relaunch it
     # after a VM replacement. Best-effort: never fails the start.
     boot_id="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)"
-    python3 "$(dirname "$0")/agent-manifest.py" record "$session" "$agent" "$workdir" "$*" "$boot_id" >/dev/null 2>&1 || true
+    python3 "$(dirname "$0")/agent-manifest.py" record "$session" "$agent" "$workdir" "$*" "$boot_id" "${AGENT_CHAT_ID:-}" >/dev/null 2>&1 || true
     echo "started: $agent/$session (log: $RUNS_DIR/$session.pane.log)"
     ;;
   send)
