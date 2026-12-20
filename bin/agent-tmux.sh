@@ -59,7 +59,7 @@ case "$cmd" in
     fi
     case "$agent" in
       claude) launch="$CLAUDE_BIN --permission-mode auto $*" ;;
-      codex)  launch="$CODEX_BIN --ask-for-approval on-request --sandbox workspace-write $*" ;;
+      codex)  launch="$CODEX_BIN --no-daemon --ask-for-approval on-request --sandbox workspace-write $*" ;;
       agy)    launch="$AGY_BIN $*" ;;
       *) echo "unknown agent: $agent" >&2; exit 2 ;;
     esac
