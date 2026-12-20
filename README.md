@@ -31,6 +31,7 @@ Running the agent interactively in tmux lets you read its screen (pane) at any t
 | `claude/hooks/log-tool.py` | PostToolUse で全ツール実行を記録、Stop で完了イベントを記録 / Records every tool call via PostToolUse, and completion events on Stop |
 | `claude/settings.example.json` | 上記 hook の配線例（`~/.claude/settings.json` 用） / Example wiring for the hooks above (for `~/.claude/settings.json`) |
 | `codex/notify-agent.py` | Codex の `notify` 受け口。ターン完了イベントを記録 / Handler for Codex's `notify`; records turn-completion events |
+| `codex/codex-update.sh` | Codex CLI と app-server デーモンをまとめて更新する / Updates the Codex CLI and its app-server daemon together (see the troubleshooting section below) |
 | `codex/config.example.toml` | Codex 側の設定例 / Example configuration for Codex |
 | `examples/brief.example.md` | 委任ブリーフ（作業指示書）の雛形 / Template for a delegation brief (work instructions) |
 
@@ -159,6 +160,25 @@ The aim is neither "fully automatic" nor "fully manual", but to **automate only 
 Codex にはコマンド単位の PreToolUse hook に相当する仕組みがないため、保険は承認ポリシーとサンドボックスで寄せ、残りは tmux の可視性でカバーします。
 
 Codex has no equivalent of a per-command PreToolUse hook, so its safety net relies on its approval policy and sandbox, with tmux visibility covering the rest.
+
+## トラブルシューティング：Codex の新しいモデルが TUI に出ない / Troubleshooting: a newer model is missing from the Codex TUI
+
+Codex の app-server デーモンは CLI とは**別管理のパッケージ**で、CLI を更新してもデーモンは古いまま残ります。デーモンが古いと、対話 TUI の `/model` 一覧が古い「サーバーのデフォルトモデル」に固定され、`~/.codex/models_cache.json` に載っている新モデル（例：gpt-6.3-astra）が表示されず、`-m` で強制しても `model_not_in_accessible_catalog` で弾かれます。一方 `codex exec -m <model>` は通るため、サーバー側のアカウント制限に見えますが、実際はローカルのデーモンの版が原因でした（実測：CLI 0.179.0 に対しデーモン 0.164.0-alpha.9）。
+
+確認と直し方：
+
+```bash
+codex --version                       # CLI の版
+codex app-server daemon version       # デーモンの版（appServerVersion）
+codex/codex-update.sh                 # CLI とデーモンをまとめて更新・同期する
+# または手動で:
+codex app-server daemon update --from-cli -y
+codex app-server daemon restart
+```
+
+回避策として `codex --no-daemon` 起動でも新モデルが使えます（このリポジトリのドライバは Codex を `--no-daemon` で起動します）。なお `daemon update --from-cli` はデーモンを CLI パッケージにピン留めします。通常の更新チャネルに戻すときは素の `codex app-server daemon update` を実行してください。
+
+The Codex app-server daemon is a **separately managed package** from the CLI, and updating the CLI does not update it. A stale daemon pins the interactive TUI's `/model` list to an old "server's default models" set: newer models that are already in `~/.codex/models_cache.json` never appear, and forcing one with `-m` fails with `model_not_in_accessible_catalog` — while `codex exec -m <model>` works, which makes it look like a server-side account gate. Compare `codex --version` with `codex app-server daemon version`, then run `codex/codex-update.sh` (or the two `daemon` commands above) to sync them. Starting Codex with `--no-daemon` also bypasses the stale daemon; this repository's driver launches Codex that way.
 
 ## 注意点 / Notes and caveats
 

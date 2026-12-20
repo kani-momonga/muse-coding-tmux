@@ -11,7 +11,9 @@ cp "$SRC/claude/hooks/guard-bash.py" "$SRC/claude/hooks/log-tool.py" "$HOME/.cla
 chmod +x "$HOME/.claude/hooks/"*.py
 cp "$SRC/codex/notify-agent.py" "$HOME/.codex/"
 chmod +x "$HOME/.codex/notify-agent.py"
-echo "installed: ~/bin/agent-tmux.sh, ~/.claude/hooks/, ~/.codex/notify-agent.py"
+cp "$SRC/codex/codex-update.sh" "$HOME/bin/"
+chmod +x "$HOME/bin/codex-update.sh"
+echo "installed: ~/bin/agent-tmux.sh, ~/bin/codex-update.sh, ~/.claude/hooks/, ~/.codex/notify-agent.py"
 
 if [ -f "$HOME/.claude/settings.json" ]; then
   echo
