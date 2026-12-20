@@ -45,12 +45,34 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
 PY
 }
 
+# The test PostgreSQL bundle (/var/tmp/pgx) and the postgres system user
+# live outside the persistent home directory, so a VM replacement wipes
+# both. Restore them from the persistent copy so that
+# `PATH=/var/tmp/pgx/bin:$PATH npm test` keeps working with no manual
+# step. No-op when everything is already in place or the persistent
+# bundle is absent (other machines). Root only.
+restore_pg() {
+  [ "$(id -u)" = "0" ] || return 0
+  local src="${PGX_SRC:-$HOME/workspace/zephyrus-shots/tools/pgx}"
+  local dest="${PGX_DEST:-/var/tmp/pgx}"
+  [ -d "$src/bin" ] || return 0
+  if ! id postgres >/dev/null 2>&1; then
+    useradd -r -s /usr/sbin/nologin postgres >/dev/null 2>&1 || true
+  fi
+  if [ ! -x "$dest/bin/pg_ctl" ]; then
+    rm -rf "$dest"
+    cp -r "$src" "$dest" && chmod -R a+rX "$dest"
+  fi
+}
+
 if [ "$CUR_BOOT" = "$LAST_BOOT" ]; then
+  restore_pg
   echo "no-change"
   exit 0
 fi
 
 if [ -z "$LAST_BOOT" ]; then
+  restore_pg
   write_state
   echo "initialized"
   exit 0
@@ -59,10 +81,13 @@ fi
 # Sessions that were live under the previous boot.
 ENTRIES="$(python3 "$MANIFEST_PY" entries-for-boot "$LAST_BOOT")"
 if [ -z "$ENTRIES" ]; then
+  restore_pg
   write_state
   echo "replaced-no-sessions"
   exit 0
 fi
+
+restore_pg
 
 NOW_EPOCH="$(date +%s)"
 RECOVERED=""
