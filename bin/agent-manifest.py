@@ -4,7 +4,7 @@ were started under which boot id, so vm-recover.sh can relaunch the ones
 that died in a VM replacement.
 
 Manifest: $AGENT_RUNS_DIR/sessions-manifest.json
-  {"sessions": {"<name>": {"agent": "claude|codex", "workdir": "...",
+  {"sessions": {"<name>": {"agent": "claude|codex|agy", "workdir": "...",
                             "extra_args": "...", "boot_id": "...",
                             "started_at": "ISO8601"}}}
 

@@ -1,8 +1,8 @@
 # muse-coding-tmux
 
-tmux の中でコーディングエージェント（Claude Code / Codex）を対話モードのまま駆動するための、設定とスクリプトのセットです。Muse（個人 AI エージェント）が別のコーディングエージェントへ作業を委任する、という運用のために作りました。人間が直接使う場合にもそのまま使えます。
+tmux の中でコーディングエージェント（Claude Code / Codex / Antigravity CLI）を対話モードのまま駆動するための、設定とスクリプトのセットです。Muse（個人 AI エージェント）が別のコーディングエージェントへ作業を委任する、という運用のために作りました。人間が直接使う場合にもそのまま使えます。
 
-> A set of configuration and scripts for running coding agents (Claude Code / Codex) interactively inside tmux. It was built for an orchestrating agent (Muse, a personal AI agent) that delegates coding work to another coding agent — and needs to *see* what the worker agent is doing. It works just as well when a human drives it directly.
+> A set of configuration and scripts for running coding agents (Claude Code / Codex / Antigravity CLI) interactively inside tmux. It was built for an orchestrating agent (Muse, a personal AI agent) that delegates coding work to another coding agent — and needs to *see* what the worker agent is doing. It works just as well when a human drives it directly.
 
 ## なぜ `-p`（非対話）ではなく tmux なのか / Why tmux, not `-p` (non-interactive)?
 

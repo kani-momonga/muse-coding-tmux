@@ -11,8 +11,8 @@
 #                                     "replaced-no-sessions", does nothing else.
 #   - boot_id changed and sessions were live under the previous boot_id
 #                                  -> relaunches each via agent-tmux.sh
-#                                     (claude gets --continue to resume its
-#                                     conversation; codex starts fresh),
+#                                     (claude and agy get --continue to resume
+#                                     their conversation; codex starts fresh),
 #                                     writes a report to
 #                                     $AGENT_RUNS_DIR/last-recovery.md and
 #                                     prints "recovered: <names>".
@@ -126,6 +126,15 @@ while IFS=$'\037' read -r name agent workdir extra started_at chat_id; do
       esac
       # shellcheck disable=SC2086
       AGENT_CHAT_ID="$chat_id" "$DRIVER" start claude "$name" "$workdir" $extra >> "$REPORT" 2>&1
+      ;;
+    agy)
+      # agy --continue resumes the most recent conversation in that workdir.
+      case " $extra " in
+        *" --continue "*) ;;
+        *) extra="$extra --continue" ;;
+      esac
+      # shellcheck disable=SC2086
+      AGENT_CHAT_ID="$chat_id" "$DRIVER" start agy "$name" "$workdir" $extra >> "$REPORT" 2>&1
       ;;
     codex)
       # Interactive Codex has no reliable per-workdir resume; start fresh.
