@@ -13,7 +13,7 @@
 #       - claude: --permission-mode auto (plus user-level hooks, see claude/)
 #       - codex:  --ask-for-approval on-request --sandbox workspace-write
 #                 (turn completion is recorded via the `notify` config, see codex/)
-#       - agy:    plain interactive launch; extra args pass through
+#       - agy:    interactive launch with --dangerously-skip-permissions (2026-12-21 Ozaki decision: per-command approval prompts were the bottleneck; --mode auto does not skip them); extra args pass through
 #                 (e.g. --model gemini-4-neon-high). First run in a workdir
 #                 asks a folder-trust question (Enter = trust). Tool and
 #                 command approvals are asked per command type in the pane;
@@ -60,7 +60,7 @@ case "$cmd" in
     case "$agent" in
       claude) launch="$CLAUDE_BIN --permission-mode auto $*" ;;
       codex)  launch="$CODEX_BIN --no-daemon --ask-for-approval on-request --sandbox workspace-write $*" ;;
-      agy)    launch="$AGY_BIN $*" ;;
+      agy)    launch="$AGY_BIN --dangerously-skip-permissions $*" ;;
       *) echo "unknown agent: $agent" >&2; exit 2 ;;
     esac
     tmux new-session -d -s "$session" -c "$workdir" -x 220 -y 60
