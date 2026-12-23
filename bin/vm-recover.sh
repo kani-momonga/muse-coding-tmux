@@ -25,6 +25,14 @@ REPORT="$RUNS_DIR/last-recovery.md"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DRIVER="$HERE/agent-tmux.sh"
 MANIFEST_PY="$HERE/agent-manifest.py"
+
+# Local extensions (not part of this toolset): if an executable
+# vm-recover-local.sh sits next to this script or in ~/bin, run it on
+# every invocation. Machine-specific fixups belong there, not here.
+for _local_hook in "$HERE/vm-recover-local.sh" "$HOME/bin/vm-recover-local.sh"; do
+  if [ -x "$_local_hook" ]; then "$_local_hook" || true; break; fi
+done
+unset _local_hook
 CUR_BOOT="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)"
 
 LAST_BOOT="$(python3 - "$STATE" <<'PY'

@@ -1,3 +1,6 @@
+# Local-only extension for vm-recover.sh: machine-specific settings live
+# there and must never be committed to this public repo.
+vm-recover-local.sh
 agent-runs/
 *.pane.log
 *.log
