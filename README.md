@@ -36,6 +36,7 @@ Running the agent interactively in tmux lets you read its screen (pane) at any t
 | `codex/codex-update.sh` | Codex CLI と app-server デーモンをまとめて更新する / Updates the Codex CLI and its app-server daemon together (see the troubleshooting section below) |
 | `codex/config.example.toml` | Codex 側の設定例 / Example configuration for Codex |
 | `examples/brief.example.md` | 委任ブリーフ（作業指示書）の雛形 / Template for a delegation brief (work instructions) |
+| `examples/vm-recover-local.example.sh` | ローカル拡張（マシン固有の復旧処理）のサンプル / Sample for the local extension (machine-specific recovery fixups) |
 
 ログはすべて `~/agent-runs/`（環境変数 `AGENT_RUNS_DIR` で変更可）に集まります。
 
@@ -124,6 +125,10 @@ A tmux session itself does not survive a reboot or a VM replacement, so this rep
 - Run `vm-recover.sh` periodically (about once a minute, from cron, a systemd timer, or your orchestrator's scheduler). It does nothing while the boot_id is unchanged.
 - On a change, it relaunches the sessions that were live under the previous boot with the same arguments — Claude Code and agy resume their previous conversation via `--continue`; Codex starts fresh. A report is written to `~/agent-runs/last-recovery.md`.
 - Mark finished work with `agent-tmux.sh done <session>` to exclude it from recovery while keeping the session alive (`undone` reverses this). Ledger entries older than 7 days are dropped instead of revived.
+
+マシン固有の復旧処理は、ローカル拡張に分離できます。`vm-recover.sh` と同じディレクトリか `~/bin` に実行可能な `vm-recover-local.sh` を置くと、毎回の実行時にそれも呼ばれます。たとえば「VM 入れ替えで消える場所にあるテスト用ツール一式を、ホーム側の永続コピーから戻す」「消えたシステムユーザーを作り直す」のような、そのマシンでしか意味のない復旧はここに書くのがおすすめです（冪等に書くこと。このファイルは共有リポジトリには入れません）。サンプルは `examples/vm-recover-local.example.sh` にあります。
+
+Machine-specific fixups can be separated into a local extension: if an executable `vm-recover-local.sh` sits next to `vm-recover.sh` or in `~/bin`, it runs on every invocation. That is the place for recovery steps that only make sense on your machine — for example restoring a test-tool bundle that lives outside the persistent home directory from its persistent copy, or recreating a wiped system user. Keep it idempotent, and do not commit it to a shared repository. See `examples/vm-recover-local.example.sh`.
 
 台帳の `chat_id` は任意の拡張フィールドです。統括エージェント（Muse など）が復旧報告の宛先を識別するために使うもので、人間が直接使う場合は空のままで問題ありません（環境変数 `AGENT_CHAT_ID` で渡します）。
 
