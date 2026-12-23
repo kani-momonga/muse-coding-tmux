@@ -5,15 +5,19 @@ set -eu
 SRC="$(cd "$(dirname "$0")" && pwd)"
 
 mkdir -p "$HOME/bin" "$HOME/.claude/hooks" "$HOME/.codex" "$HOME/agent-runs"
-cp "$SRC/bin/agent-tmux.sh" "$SRC/bin/claude-tmux.sh" "$HOME/bin/"
-chmod +x "$HOME/bin/agent-tmux.sh" "$HOME/bin/claude-tmux.sh"
+cp "$SRC/bin/agent-tmux.sh" "$SRC/bin/claude-tmux.sh" "$SRC/bin/agent-manifest.py" "$SRC/bin/vm-recover.sh" "$HOME/bin/"
+chmod +x "$HOME/bin/agent-tmux.sh" "$HOME/bin/claude-tmux.sh" "$HOME/bin/agent-manifest.py" "$HOME/bin/vm-recover.sh"
 cp "$SRC/claude/hooks/guard-bash.py" "$SRC/claude/hooks/log-tool.py" "$HOME/.claude/hooks/"
 chmod +x "$HOME/.claude/hooks/"*.py
 cp "$SRC/codex/notify-agent.py" "$HOME/.codex/"
 chmod +x "$HOME/.codex/notify-agent.py"
 cp "$SRC/codex/codex-update.sh" "$HOME/bin/"
 chmod +x "$HOME/bin/codex-update.sh"
-echo "installed: ~/bin/agent-tmux.sh, ~/bin/codex-update.sh, ~/.claude/hooks/, ~/.codex/notify-agent.py"
+echo "installed: ~/bin/agent-tmux.sh, ~/bin/vm-recover.sh, ~/bin/agent-manifest.py, ~/bin/codex-update.sh, ~/.claude/hooks/, ~/.codex/notify-agent.py"
+echo
+echo "For VM-replacement recovery, run vm-recover.sh about once a minute"
+echo "from cron, a systemd timer, or your orchestrator's scheduler, e.g.:"
+echo "  * * * * * \$HOME/bin/vm-recover.sh >/dev/null 2>&1"
 
 if [ -f "$HOME/.claude/settings.json" ]; then
   echo

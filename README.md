@@ -27,6 +27,8 @@ Running the agent interactively in tmux lets you read its screen (pane) at any t
 | 部品 / Component | 役割 / Role |
 |---|---|
 | `bin/agent-tmux.sh` | tmux ドライバ。セッション起動・ブリーフ送信・画面キャプチャ・キー送信 / tmux driver: start sessions, send briefs, capture panes, send keys |
+| `bin/agent-manifest.py` | セッション台帳（`sessions-manifest.json`）の記録・参照。起動したセッションの agent 種別・作業ディレクトリ・boot_id を自動記録する / Session ledger (`sessions-manifest.json`): records agent kind, workdir and boot_id for every launched session |
+| `bin/vm-recover.sh` | VM 入れ替え・再起動からの自動復旧。boot_id の変化を検知し、台帳にあるセッションを立て直す（下記） / Automatic recovery from VM replacement / reboot: detects a boot_id change and relaunches ledger sessions (see below) |
 | `claude/hooks/guard-bash.py` | Claude Code 用 PreToolUse hook。安全なコマンドは自動承認、危険な操作は拒否、それ以外は通常プロンプト / PreToolUse hook for Claude Code: auto-approves safe commands, denies dangerous operations, and falls through to the normal prompt for everything else |
 | `claude/hooks/log-tool.py` | PostToolUse で全ツール実行を記録、Stop で完了イベントを記録 / Records every tool call via PostToolUse, and completion events on Stop |
 | `claude/settings.example.json` | 上記 hook の配線例（`~/.claude/settings.json` 用） / Example wiring for the hooks above (for `~/.claude/settings.json`) |
@@ -107,6 +109,26 @@ Approval modes at launch:
 - **Claude**: `--permission-mode auto`（承認プロンプトは auto mode が処理し、危険なコマンドは hook が拒否） / Approval prompts are handled by auto mode; dangerous commands are still denied by the hooks
 - **Codex**: `--ask-for-approval on-request --sandbox workspace-write`（ワークスペース内はサンドボックスで自動、.git 書き込み等の昇格はプロンプト） / Inside the workspace the sandbox applies automatically; escalation, such as writing to `.git`, prompts for approval
 
+## VM 入れ替え・再起動からの復旧 / Recovery from VM replacement or reboot
+
+tmux セッション自体はマシンの再起動や VM 入れ替えでは残りません。そこでこのリポジトリでは、**boot_id の変化を検知してセッションを立て直す**仕組みを用意しています。
+
+A tmux session itself does not survive a reboot or a VM replacement, so this repository adds a relaunch mechanism driven by the kernel `boot_id`:
+
+- `agent-tmux.sh start` が、起動したセッションを台帳（`~/agent-runs/sessions-manifest.json`）に自動記録します（agent 種別・作業ディレクトリ・追加引数・boot_id）
+- `vm-recover.sh` を1分間隔程度で定期実行します（cron、systemd timer、あるいは運用エージェントのスケジューラから）。boot_id が前回と変わっていなければ何もしません
+- 変化を検知したら、直前の boot で生きていたセッションを台帳から同じ条件で立て直します。Claude Code と agy は `--continue` で直前の会話ごと再開し、Codex は新規起動します。復旧レポートは `~/agent-runs/last-recovery.md` に残ります
+- 作業が終わったセッションは `agent-tmux.sh done <session>` で完了マークを付けると、セッションは残したまま復旧対象から外れます（解除は `undone`）。7日より古い台帳エントリは復活させずに破棄します
+
+- `agent-tmux.sh start` records every launched session in a ledger (`~/agent-runs/sessions-manifest.json`: agent kind, workdir, extra args, boot_id).
+- Run `vm-recover.sh` periodically (about once a minute, from cron, a systemd timer, or your orchestrator's scheduler). It does nothing while the boot_id is unchanged.
+- On a change, it relaunches the sessions that were live under the previous boot with the same arguments — Claude Code and agy resume their previous conversation via `--continue`; Codex starts fresh. A report is written to `~/agent-runs/last-recovery.md`.
+- Mark finished work with `agent-tmux.sh done <session>` to exclude it from recovery while keeping the session alive (`undone` reverses this). Ledger entries older than 7 days are dropped instead of revived.
+
+台帳の `chat_id` は任意の拡張フィールドです。統括エージェント（Muse など）が復旧報告の宛先を識別するために使うもので、人間が直接使う場合は空のままで問題ありません（環境変数 `AGENT_CHAT_ID` で渡します）。
+
+The ledger's `chat_id` field is an optional extension: an orchestrating agent (such as Muse) uses it to route recovery reports. It can stay empty for direct human use (passed via the `AGENT_CHAT_ID` environment variable).
+
 ## 初回ダイアログについて / About the first-run dialogs
 
 新しいディレクトリで起動すると、どちらのエージェントも初回だけ対話ダイアログを出します。これも `peek` と `keys` で処理できます。
@@ -182,11 +204,11 @@ The Codex app-server daemon is a **separately managed package** from the CLI, an
 
 ## 注意点 / Notes and caveats
 
-- tmux セッションはマシン再起動や VM 入れ替えでは残りません。ただし Claude Code の会話記録は `~/.claude/projects/` に残るので `--resume` で復旧できます
+- tmux セッションはマシン再起動や VM 入れ替えでは残りませんが、`vm-recover.sh` の定期実行で台帳から自動で立て直せます（上記「VM 入れ替え・再起動からの復旧」参照）。Claude Code の会話記録は `~/.claude/projects/` にも残るので `--resume` でも復旧できます
 - pane ログにはエージェントの出力がそのまま記録されます。機密情報を扱うタスクではログの取り扱いに注意してください
 - hook は「保険」です。最終的な検証（テストの再実行、差分レビュー）は委任側の責任として別途行ってください
 
-- tmux sessions do not survive a machine reboot or VM replacement. However, Claude Code's conversation records remain in `~/.claude/projects/`, so you can recover with `--resume`.
+- tmux sessions do not survive a machine reboot or VM replacement, but running `vm-recover.sh` periodically relaunches them from the ledger automatically (see "Recovery from VM replacement or reboot" above). Claude Code's conversation records also remain in `~/.claude/projects/`, so you can recover with `--resume`.
 - Pane logs record the agent's output verbatim. Handle the logs with care when a task involves confidential information.
 - The hooks are a safety net. Final verification (re-running tests, reviewing diffs) remains the responsibility of the delegating side and should be done separately.
 
